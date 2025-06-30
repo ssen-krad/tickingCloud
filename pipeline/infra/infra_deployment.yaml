@@ -1,0 +1,81 @@
+trigger: none
+
+# To prompt for the environment during the run ~ the run must be manual for it to work
+parameters: 
+  - name: environment
+    displayName: "Select Deployment Environment"
+    type: string
+    default: "qa"
+    values:
+      - qa
+      - prod
+
+variables:
+  vmImageName: 'ubuntu-latest'
+  secureFileSshPubKey: 'ssh-pub.pub'
+
+stages:
+- stage: deploy
+  displayName : "AKS Deployment"
+  jobs: 
+  - job: terraform
+    displayName: "Terraform Checks & Deployment"
+    pool: 
+      vmImage: $(vmImageName)
+    steps:
+    - task: TerraformInstaller@1
+      displayName: "Installing Terraform 1.11.4"
+      inputs:
+        terraformVersion: '1.11.4'
+    - task: DownloadSecureFile@1
+      displayName: "Downloading the public key"
+      name: secureFile # Internal reference for a task within the pipeline
+      inputs:
+        secureFile: $(secureFileSshPubKey)
+    - task: Bash@3
+      name: ReadKey
+      inputs:
+        targetType: 'inline'
+        # Path secureFile.secureFilePath only exists during the pipeline run, in a temp folder that Terraform has no knowledge of, hence exporting the content to a var and then using it in tf
+        script: |
+          PUB_KEY=$(cat "$(secureFile.secureFilePath)")
+          echo "##vso[task.setvariable variable=sshPubKey]$PUB_KEY"
+
+    - task: TerraformTask@5
+      displayName: "Initializing Terraform"
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/terraform'
+        backendServiceArm: 'az-sub-svc'
+        backendAzureRmResourceGroupName: 'perosnal_RG'
+        backendAzureRmStorageAccountName: 'personalsa5senkrad'
+        backendAzureRmContainerName: 'terraform'
+        backendAzureRmKey: 'tf-testing/terraform-${{ parameters.environment }}.tfstate'
+    - task: TerraformTask@5
+      displayName: "Terraform Validate"
+      inputs:
+        provider: 'azurerm'
+        command: 'validate'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/terraform'
+    
+    - task: TerraformTask@5
+      displayName: "Terraform Plan"
+      inputs:
+        provider: 'azurerm'
+        command: 'plan'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/terraform'
+        commandOptions: '-var-file=terraform-${{ parameters.environment }}.tfvars -var "ssh_pub_key=$(sshPubKey)"'
+        environmentServiceNameAzureRM: 'az-sub-svc'
+    - task: TerraformTask@5
+      displayName: "Terraform Apply"      
+      inputs:
+        provider: 'azurerm'
+        command: 'apply'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/terraform'
+        commandOptions: '-var-file=terraform-${{ parameters.environment }}.tfvars -var "ssh_pub_key=$(sshPubKey)"'
+        environmentServiceNameAzureRM: 'az-sub-svc'
+
+
+
+

@@ -1,0 +1,54 @@
+trigger: none
+
+# To prompt for the environment during the run ~ the run must be manual for it to work
+parameters: 
+  - name: environment
+    displayName: "Select Deployment Environment"
+    type: string
+    default: "qa"
+    values:
+      - qa
+      - prod
+
+variables:
+  vmImageName: 'ubuntu-latest'
+  repositoryName: 'utunbu/tickingcloud'
+  registryName: 'docker-hub-svc' # Must be the service connection name; authentication needed with docker to push the images
+  imageName: utunbu/tickingcloud:$(Build.BuildId)
+
+stages:
+  - stage: build
+    jobs:
+      - job: build
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+        - task: Docker@2
+          displayName: Docker Image Build
+          inputs:
+            command: 'buildAndPush'
+            repository: $(repositoryName)
+            containerRegistry: $(registryName)
+            Dockerfile: '**/Dockerfile'
+  
+  - stage: deploy
+    jobs:
+      - job: deploy
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+        - task: Bash@3
+          displayName: Replace Build id in manifest
+          inputs:
+            targetType: 'inline'
+            script: "sed -i 's/{{BUILD_ID}}/$(Build.BuildId)/g' 'manifests/deployment.yaml'"
+
+        - task: KubernetesManifest@1
+          displayName: AKS App Deplopyment
+          inputs:
+            action: 'deploy'
+            connectionType: 'kubernetesServiceConnection'
+            kubernetesServiceConnection: 'aks-serv-con-${{ parameters.environment }}' # Dynamically fetches the AKS service connection based on the environment
+            manifests: 'manifests/*.yaml'
+          
+

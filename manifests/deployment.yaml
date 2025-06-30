@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: simpletimeservice-app
+spec:
+  selector:
+    matchLabels:
+      app: simpletimeservice
+  template:
+    metadata:
+      labels:
+        app: simpletimeservice
+    spec:
+      containers:
+      - name: myapp
+        image: utunbu/tickingcloud:{{BUILD_ID}} # To dynamically fetch the tags in ADO pipeline, which is based on the build id
+        #image: utunbu/tickingcloud:205 Uncomment this to use an existing image
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "250m"
+          limits:
+            memory: "128Mi"
+            cpu: "500m"
+        ports:
+        - containerPort: 8080
