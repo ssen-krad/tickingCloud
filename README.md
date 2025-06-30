@@ -9,18 +9,18 @@ A production-ready cloud application template using Docker to build image, Azure
 - [Overview](#overview)
 - [Project Structure](#project-structure)
 - [Component Details](#component-details)
-    - [app/](#app)
-    - [manifests/](#manifests)
-    - [terraform/](#terraform)
-    - [pipeline/](#pipeline)
+  - [app/](#app)
+  - [manifests/](#manifests)
+  - [terraform/](#terraform)
+  - [pipeline/](#pipeline)
 - [Prerequisites](#prerequisites)
 - [Setup Instructions](#setup-instructions)
-    - [1. Clone the Repository](#1-clone-the-repository)
-    - [2. Configure Azure Credentials](#2-configure-azure-credentials)
-    - [3. Prepare Terraform Variables](#3-prepare-terraform-variables)
-    - [4. Initialize and Apply Terraform](#4-initialize-and-apply-terraform)
-    - [5. Deploy the Application](#5-deploy-the-application)
-- [Manifest Files](#manifest-files)
+  - [1. Clone the Repository](#1-clone-the-repository)
+  - [2. Configure Azure Credentials](#2-configure-azure-credentials)
+  - [3. Prepare Terraform Variables](#3-prepare-terraform-variables)
+  - [4. (Optional) Configure remote backend](#4-optional-configure-remote-backend)
+  - [5. Initialize and Apply Terraform](#5-initialize-and-apply-terraform)
+  - [6. Deploy the Application](#6-deploy-the-application)
 - [Security & Secrets Management](#security--secrets-management)
 - [Production Considerations](#production-considerations)
 - [Troubleshooting](#troubleshooting)
@@ -44,19 +44,22 @@ The `pipeline/` folder provides sample CI/CD automation on Azure DevOps, for bui
 
 ```
 .
-├── app/                # Application source code
-│   ├── main.py         # Main application entrypoint
-│   ├── requirements.txt# Python dependencies
-│   └── ...             # Other app files
+├── app/
+|   └──app files/                
+│      ├── app.py         # Main application entrypoint
+│      ├── requirements.txt # Python dependencies
+|      ├──Dockerfile # Docker File   
 ├── manifests/          # Deployment manifests (Kubernetes YAMLs)
 │   ├── deployment.yaml # Kubernetes Deployment spec
 │   ├── service.yaml    # Kubernetes Service spec
 │   └── ingress.yaml    # Ingress for Azure Application Gateway
 ├── terraform/          # Terraform modules and configuration
+|   ├──modules/
+|   |   └──aks module/  # AKS Module
 │   ├── main.tf         # Main Terraform configuration
 │   ├── variables.tf    # Input variables definition
 │   ├── outputs.tf      # Output values
-│   └── terraform.tfvars.example # Example variables file (do not commit secrets)
+│   └── terraform-<env>.tfvars # Variables file (do not commit secrets)
 ├── pipeline/           # CI/CD pipeline definitions  
 └── README.md
 ```
